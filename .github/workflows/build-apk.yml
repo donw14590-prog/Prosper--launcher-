@@ -24,8 +24,7 @@ jobs:
       - name: Extract Android project
         run: |
           mkdir project
-          unzip -q Prosper_Launcher_Android_Project.zip -d project
-
+          unzip -q Prosper_Launcher_2_Liquid_Glass.zip -d project
       - name: Fix Kotlin source
         run: |
           python3 - <<'PY'
