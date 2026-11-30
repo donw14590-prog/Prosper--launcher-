@@ -31,6 +31,24 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Fix Java and Kotlin compatibility
+        run: |
+          PROJECT_DIR="$(dirname "$(find project -name settings.gradle.kts -print -quit)")"
+          APP_GRADLE="$(find "$PROJECT_DIR" -path '*/app/build.gradle.kts' -print -quit)"
+          if [ -z "$APP_GRADLE" ]; then
+            echo "App Gradle file not found"
+            exit 1
+          fi
+          cat >> "$APP_GRADLE" <<'EOF'
+
+          android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+          }
+          EOF
+
       - name: Build APK
         run: |
           PROJECT_DIR="$(dirname "$(find project -name settings.gradle.kts -print -quit)")"
