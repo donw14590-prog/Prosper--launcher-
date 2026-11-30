@@ -26,19 +26,41 @@ jobs:
           mkdir project
           unzip -q Prosper_Launcher_Android_Project.zip -d project
 
+      - name: Fix Kotlin source
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          files = list(Path("project").rglob("MainActivity.kt"))
+          if not files:
+              raise SystemExit("MainActivity.kt not found")
+
+          path = files[0]
+          source = path.read_text()
+
+          pattern = r'override\s+fun\s+getItemId\s*\(\s*position\s*:\s*Int\s*\)\s*(?::\s*Int)?\s*=\s*position\b'
+          replacement = 'override fun getItemId(position: Int): Long = position.toLong()'
+
+          updated, count = re.subn(pattern, replacement, source)
+
+          if count != 1:
+              raise SystemExit("Could not safely locate getItemId for correction")
+
+          path.write_text(updated)
+          print("Kotlin getItemId correction applied")
+
+          PY
+
       - name: Set up Gradle
         uses: gradle/gradle-build-action@v3
         with:
           gradle-version: '8.9'
 
-      - name: Fix Java and Kotlin compatibility
+      - name: Fix Java compatibility
         run: |
           PROJECT_DIR="$(dirname "$(find project -name settings.gradle.kts -print -quit)")"
           APP_GRADLE="$(find "$PROJECT_DIR" -path '*/app/build.gradle.kts' -print -quit)"
-          if [ -z "$APP_GRADLE" ]; then
-            echo "App Gradle file not found"
-            exit 1
-          fi
           cat >> "$APP_GRADLE" <<'EOF'
 
           android {
